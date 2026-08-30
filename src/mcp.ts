@@ -16,10 +16,61 @@ server.tool(
             .string()
             .describe("Identifier of the folder to create the note in"),
         name: z.string().describe("Name of the note"),
-        body: z.string().describe("Content of the note"),
+        body: z
+            .string()
+            .describe(
+                "Content of the note. Plain text with light markdown: # and ## for headings, - or 1. for lists, - [ ] and - [x] for tasks, **bold** and *italic*. Raw HTML is passed through untouched."
+            ),
     },
     async ({ folderId, name, body }) => {
         const result = await notes.createNote(folderId, { name, body });
+
+        return {
+            content: [
+                {
+                    type: "text",
+                    text: JSON.stringify(result),
+                },
+            ],
+        };
+    }
+);
+
+server.tool(
+    "notes-update-note",
+    "Update the name and/or body of an existing note, identified by its identifier. Replaces the body, so pass the full new content.",
+    {
+        id: z.string().describe("Identifier of the note to update"),
+        name: z.string().optional().describe("New name for the note"),
+        body: z
+            .string()
+            .optional()
+            .describe(
+                "New content of the note, replacing the existing content. Same light markdown as notes-create-note."
+            ),
+    },
+    async ({ id, name, body }) => {
+        const result = await notes.updateNote(id, { name, body });
+
+        return {
+            content: [
+                {
+                    type: "text",
+                    text: JSON.stringify(result),
+                },
+            ],
+        };
+    }
+);
+
+server.tool(
+    "notes-delete-note",
+    "Delete a note by its identifier. The note moves to Recently Deleted in the Notes app, where it can be restored for about thirty days.",
+    {
+        id: z.string().describe("Identifier of the note to delete"),
+    },
+    async ({ id }) => {
+        const result = await notes.deleteNote(id);
 
         return {
             content: [
